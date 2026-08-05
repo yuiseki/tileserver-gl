@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 const testTileJSONArray = function (url) {
   describe(url + ' is array of TileJSONs', function () {
     it('is json', function (done) {
@@ -67,6 +69,23 @@ describe('Metadata', function () {
           expect(res.body[0].version).to.be.equal(8);
           expect(res.body[0].id).to.be.a('string');
           expect(res.body[0].name).to.be.a('string');
+        })
+        .end(done);
+    });
+  });
+
+  describe('/styles.json respects the config order', function () {
+    it('lists configured styles in the order of the config file', function (done) {
+      const configured = Object.keys(
+        JSON.parse(fs.readFileSync('config.json', 'utf8')).styles || {},
+      );
+      supertest(app)
+        .get('/styles.json')
+        .expect(function (res) {
+          const served = res.body.map((style) => style.id);
+          expect(served.filter((id) => configured.includes(id))).to.deep.equal(
+            configured.filter((id) => served.includes(id)),
+          );
         })
         .end(done);
     });

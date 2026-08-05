@@ -666,3 +666,34 @@ export async function fetchTileData(source, sourceType, z, x, y) {
     });
   }
 }
+
+/**
+ * Reorders the keys of an object in place to follow a preferred order.
+ *
+ * Keys listed in `preferredOrder` come first, in that order; any remaining keys
+ * keep their existing relative order. The object is mutated rather than
+ * replaced so that existing references to it stay valid.
+ * @param {object} target Object whose keys are reordered in place.
+ * @param {string[]} preferredOrder Keys to place first, in the desired order.
+ * @returns {object} The same object, with its keys reordered.
+ */
+export function reorderObjectKeys(target, preferredOrder) {
+  const reordered = {};
+  for (const key of preferredOrder) {
+    if (Object.hasOwn(target, key)) {
+      // eslint-disable-next-line security/detect-object-injection -- key comes from preferredOrder and is checked with Object.hasOwn
+      reordered[key] = target[key];
+    }
+  }
+  for (const [key, value] of Object.entries(target)) {
+    if (!Object.hasOwn(reordered, key)) {
+      // eslint-disable-next-line security/detect-object-injection -- key comes from Object.entries of target
+      reordered[key] = value;
+    }
+  }
+  for (const key of Object.keys(target)) {
+    // eslint-disable-next-line security/detect-object-injection -- key comes from Object.keys of target
+    delete target[key];
+  }
+  return Object.assign(target, reordered);
+}

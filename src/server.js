@@ -27,6 +27,7 @@ import {
   isHostAllowed,
   getCandidateHost,
   getSafeProtocol,
+  reorderObjectKeys,
 } from './utils.js';
 
 import { fileURLToPath } from 'url';
@@ -546,6 +547,13 @@ async function start(opts) {
   // This ensures data sources added by styles are included
   startupPromises.push(
     Promise.all(stylePromises).then(() => {
+      // `addStyle` is async, so `serving.styles` is populated in the order the
+      // style files happen to finish loading, and `/styles.json` and the index
+      // page then list styles in that order rather than the order of `styles`
+      // in the config. Restore the config order once every style has loaded;
+      // styles added outside the config (serveAllStyles) keep their load order.
+      reorderObjectKeys(serving.styles, Object.keys(config.styles || {}));
+
       const dataLoadPromises = [];
       for (const id of Object.keys(data)) {
         // eslint-disable-next-line security/detect-object-injection -- id is from Object.keys of data config
